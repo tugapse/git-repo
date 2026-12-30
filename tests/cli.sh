@@ -117,8 +117,7 @@ for text in "Commits to pull: 7" "... and 2 more" "Commits to push: 1" "local co
     check "status summary shows '$text'" shows "$text"
 done
 run -s tool
-check "status of one project lists every commit" shows "remote-1"
-check "status of one project lists the files" shows "7 files changed"
+check "status of one project lists 5 commits too" shows "... and 2 more"
 check "status changes nothing" [ "$(git -C "$TOOL" rev-parse HEAD)" = "$head" ]
 
 fresh changelog
@@ -136,13 +135,15 @@ run -s tool
 for text in "## [v1.2.0]" "### Needs Node 20.1" "newest" "## [1.1.0]" "# 9.9 comment"; do
     check "status shows '$text' of the changelog" shows "$text"
 done
+check "the changelog replaces the commits" refute shows "< "
 for text in "soon" "old entry" "Links"; do
     check "status leaves '$text' of the changelog out" refute shows "$text"
 done
 run -u tool
 commit unlisted
 run -s tool
-check "status reports a changelog without new versions" shows "No changelog entries"
+check "status lists the commits without new versions" shows "unlisted"
+check "status shows no empty changelog" refute shows "Changelog"
 
 for args in "--unknown" "-u" "-l -s" "-u -b"; do
     # shellcheck disable=SC2086
