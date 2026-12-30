@@ -2,10 +2,10 @@
 #
 # Fetches, but never touches the working tree nor the local branches.
 
-# Commits listed per direction when showing every project.
-SUMMARY_COMMITS=5
+# Commits listed per direction.
+LISTED_COMMITS=5
 
-# command_status [NAME]: one project in full, or a summary of all of them.
+# command_status [NAME]: one project, with the changelog of its new versions, or a summary of all.
 command_status() {
     if [ $# -gt 0 ]; then
         require_installed "$1" || return 1
@@ -30,9 +30,9 @@ command_status() {
     rm -rf -- "$reports"
 }
 
-# _report NAME FULL(true|false)
+# _report NAME WITH_CHANGELOG(true|false)
 _report() {
-    local name="$1" full="$2" dir branch upstream incoming outgoing files edited fetched=true
+    local name="$1" with_changelog="$2" dir branch upstream incoming outgoing changelog="" edited local_tag remote_tag fetched=true
     dir="$(project_dir "$name")"
     git_read "$dir" fetch --quiet || fetched=false
     branch="$(git_read "$dir" rev-parse --abbrev-ref HEAD)"
@@ -54,13 +54,19 @@ _report() {
             # Without a fetch this is only what was known before.
             "$fetched" && echo "  $(_t commands.status.status.up_to_date)"
         fi
-        _print_commits commands.status.label.to_pull '<' "$incoming" "$full"
-        _print_commits commands.status.label.to_push '>' "$outgoing" "$full"
-        files="$(git_read "$dir" diff --no-color --stat 'HEAD...@{upstream}')"
-        if "$full" && [ -n "$files" ]; then
-            echo "  $(_t commands.status.label.incoming_files)"
-            printf '%s\n' "$files" | sed 's/^ */    /'
+        if local_tag="$(git_latest_tag "$dir" HEAD)" && remote_tag="$(git_latest_tag "$dir" '@{upstream}')" \
+            && [ "$local_tag" != "$remote_tag" ]; then
+            echo "  $(_t commands.status.label.version local "$local_tag" remote "$remote_tag")"
         fi
+        if "$with_changelog" && [ -n "$incoming" ]; then changelog="$(new_changelog "$dir")"; fi
+        if [ -n "$changelog" ]; then
+            echo "  $(_t commands.status.label.to_pull count "$(count_lines "$incoming")")"
+            echo "  $(_t commands.status.label.changelog)"
+            printf '%s\n' "$changelog" | sed -e 's/^/    /' -e 's/ *$//'
+        else
+            _print_commits commands.status.label.to_pull '<' "$incoming"
+        fi
+        _print_commits commands.status.label.to_push '>' "$outgoing"
     fi
 
     if ! edited="$(git_edited_files "$dir")"; then
@@ -71,14 +77,14 @@ _report() {
     if build_is_outdated "$name"; then echo "  $(_t commands.status.warn.build_outdated)"; fi
 }
 
-# _print_commits LABEL_KEY MARKER COMMITS FULL(true|false)
+# _print_commits LABEL_KEY MARKER COMMITS
 _print_commits() {
     [ -n "$3" ] || return 0
     local count commit shown=0
     count="$(count_lines "$3")"
     echo "  $(_t "$1" count "$count")"
     while IFS= read -r commit; do
-        if ! "$4" && [ "$shown" -eq "$SUMMARY_COMMITS" ]; then
+        if [ "$shown" -eq "$LISTED_COMMITS" ]; then
             echo "    $(_t commands.status.status.more_commits count "$((count - shown))")"
             return 0
         fi
