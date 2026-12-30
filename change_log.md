@@ -8,7 +8,7 @@ The `git-repo-py` script is designed to streamline the setup and management of P
 
 ## Version History
 
-### Unreleased
+### Version 2.0.0 - 2026-12-30
 
 The script now has the same commands and behavior as [git-repo-rs](https://github.com/tugapse/git-repo-rs) 1.19.0.
 
