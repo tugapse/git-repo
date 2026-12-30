@@ -1,0 +1,59 @@
+@[help.about]
+Automatiza a configuração, atualização e remoção de projetos Git
+
+@[help.remove]
+Apaga um projeto e o seu executável
+
+@[help.update]
+Obtém as últimas alterações de um projeto e volta a compilá-lo se o código mudou
+
+@[help.status]
+Mostra as diferenças entre o local e o remoto, de um projeto ou de todos
+
+@[help.list]
+Lista os projetos instalados
+
+@[help.reinstall]
+Apaga o projeto e volta a instalá-lo
+
+@[help.branch]
+Branch a instalar, ou para a qual mudar com --update
+
+@[help.no_build]
+Não executa o script de build
+
+@[help.repo_name]
+Nome do projeto e do seu comando
+
+@[help.github_url]
+URL do repositório Git
+
+@[error.invalid_arguments]
+Argumentos inválidos. Use --help para ver o uso.
+
+@[error.unknown_option]
+Opção desconhecida: '{option}'. Use --help para ver o uso.
+
+@[error.missing_value]
+A opção '{option}' precisa de um valor.
+
+@[error.conflicting_options]
+A opção '{option}' não pode ser combinada com a anterior.
+
+@[error.unexpected_argument]
+Argumento inesperado: '{argument}'.
+
+@[help.help]
+Mostra esta ajuda
+
+@[help.version]
+Mostra a versão
+
+@[label.usage]
+Uso:
+
+@[label.arguments]
+Argumentos:
+
+@[label.options]
+Opções:
