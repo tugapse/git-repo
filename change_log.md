@@ -10,7 +10,8 @@ The `git-repo-py` script is designed to streamline the setup and management of P
 
 ### Unreleased
 
-* **Added:** `--status` shows the local and remote versions and, for one project, the changelog of the new versions.
+* **Added:** `--status` shows the local and remote versions and, for one project, the changelog of the new versions instead of the commits to pull.
+* **Changed:** `--status NAME` lists at most 5 commits per direction, and no longer the changed files.
 
 ### Version 2.0.0 - 2026-12-30
 
