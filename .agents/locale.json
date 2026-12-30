@@ -1,0 +1,56 @@
+{
+  "profile": "git-repo",
+  "source_lang": "en-EN",
+  "languages": [
+    "pt-PT"
+  ],
+  "src": "lib",
+  "ext": [
+    "sh"
+  ],
+  "exclude": [
+    "i18n.sh"
+  ],
+  "catalog": {
+    "dir": "assets/locales"
+  },
+  "state_dir": ".agents/locale",
+  "accessor": {
+    "plain": "$(_t {namespace}.{key})",
+    "with_args": "$(_t {namespace}.{key} {args})",
+    "arg": "{name} \"{expr}\""
+  },
+  "rules": {
+    "extract": [
+      "Do not extract the contents of files the program writes (scripts, wrappers), program names or arguments passed to commands (git, powershell).",
+      "log_info, log_warn and log_error messages are shown to the user: extract them."
+    ]
+  },
+  "checks": {},
+  "glossary": [
+    "Git",
+    "build.sh",
+    "run.sh",
+    "build.ps1",
+    "run.ps1",
+    "PowerShell",
+    "stash"
+  ],
+  "language_notes": {
+    "pt-PT": "European Portuguese: ficheiro, pasta (never diretório), ecrã, utilizador, escrever (never digitar), guardar, apagar, repositório, 'Não foi possível ...' for failures; no gerund (a clonar, not clonando); no 'você'."
+  },
+  "avoid": {
+    "pt-PT": {
+      "padrão|padrões": "'predefinição'/'predefinido' (or rephrase)",
+      "diretório|diretórios": "'pasta'",
+      "arquivo|arquivos": "'ficheiro'",
+      "tela": "'ecrã'",
+      "usuário|usuários": "'utilizador'",
+      "salvar|salvo": "'guardar'/'guardado'",
+      "deletar|deletado": "'apagar'/'apagado'",
+      "você": "the imperative or an impersonal form",
+      "digite|digitar": "'escreva'/'escrever'",
+      "\\w{3,}(?<!com)ando|\\w{3,}endo|\\w{3,}indo": "'a' + infinitive (a carregar), not a gerund"
+    }
+  }
+}

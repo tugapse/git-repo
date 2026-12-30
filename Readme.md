@@ -1,199 +1,130 @@
-# git-repo: Python Project Automation Script
+# git-repo
 
-git-repo is a versatile bash script designed to streamline the setup, management, and removal of Python projects from Git repositories on your system. It automates common tasks like cloning, virtual environment creation, dependency installation, and creating convenient executable links.
+A command-line tool to automate the setup, update, and removal of Git projects, especially command-line tools distributed via Git.
 
-## Table of Contents
+## Description
 
-* [Features](#features)
-* [Installation](#installation)
-* [Usage](#usage)
-    * [Default Setup Mode](#default-setup-mode)
-    * [Removal Mode](#removal-mode)
-    * [Build Python Run Script Mode (Legacy)](#build-python-run-script-mode-legacy)
-    * [Force Create Run Script Mode](#force-create-run-script-mode)
-    * [Update Mode](#update-mode)
-    * [Help Mode](#help-mode)
-* [Configuration](#configuration)
-* [System Dependencies](#system-dependencies)
-* [Contributing](#contributing)
-* [License](#license)
+This tool simplifies the management of Git repositories that you want to use as command-line tools. It clones them into a centralized directory, runs their build scripts, and creates an executable wrapper in a common `bin` directory, making them available in your shell.
 
-## Features
-
-This script provides robust automation for Python project workflows, including:
-
-* **Automated Cloning:** Clones Git repositories into a designated `TOOLS_BASE_DIR`.
-* **Virtual Environment Management:** Automatically creates and manages Python virtual environments for each project.
-* **Dependency Installation:** Installs project dependencies via `requirements.txt` or executes a `build.sh` script if present.
-* **Intelligent Run Script Handling:**
-    * If a `run.sh` script exists in the project, it's made executable and a symbolic link is created to it in `TOOLS_BIN_DIR`.
-    * If no `run.sh` is found, a default Python execution wrapper script is generated directly in `TOOLS_BIN_DIR`, pointing to the project's `main.py`.
-* **Force Run Script Creation:** Option to force the creation of the default Python wrapper script in `TOOLS_BIN_DIR`, even if a `run.sh` exists in the cloned project's directory. This overrides any existing project-specific `run.sh` behavior.
-* **Project Removal:** Safely removes symbolic links and project directories after user confirmation.
-* **Project Update:** Cleans up `__pycache__` directories, stashes local changes (staged and unstaged), performs a git pull to update the repository from its remote, and then pops the stashed changes back.
-* **Comprehensive Help:** Built-in `--help` option for quick reference.
+This is the Bash version, for Linux and macOS. It has the same commands and behavior as [git-repo-rs](https://github.com/tugapse/git-repo-rs), which also runs on Windows.
 
 ## Installation
 
-1.  Download the script:
+You need `bash` and `git`. Clone this repository and link `run.sh` into a folder of your `PATH`:
 
-    ```bash
-    curl -o /usr/local/bin/git-repo https://raw.githubusercontent.com/tugapse/git-repo/refs/heads/master/git-repo.sh
-    ```
+```sh
+git clone https://github.com/tugapse/git-repo.git ~/.local/share/tools/git-repo
+mkdir -p ~/.local/bin
+ln -s ~/.local/share/tools/git-repo/run.sh ~/.local/bin/git-repo
+```
 
-    (Note: You might need `sudo` for `/usr/local/bin`)
-
-2.  Make it executable:
-
-    ```bash
-    chmod +x /usr/local/bin/git-repo
-    ```
-
-3.  Ensure `git`, `python3` (with venv module), `find`, `chmod`, `ln`, `rm`, `pwd` are installed and in your system's PATH.  The script will check for these. For Debian/Ubuntu, you might need `sudo apt install python3-venv`.
+Installed like this, it updates itself with `git-repo --update git-repo`.
 
 ## Usage
 
-Replace `script_name` with the actual name of your script (e.g., `git-repo`).
+### Installing a New Tool
 
-### Default Setup Mode
+To clone and set up a new tool from a GitHub repository:
 
-Clones a Git repository, creates a virtual environment, installs dependencies, and sets up a runnable symbolic link.
-
-```bash
-script_name <repository_name> <github_url>
+```sh
+git-repo <local_name> <github_url>
 ```
 
-Example:
+-   `<local_name>`: The name you want to use for the command (e.g., `my-cool-tool`).
+-   `<github_url>`: The full URL to the Git repository.
 
-```bash
-git-repo my-web-app https://github.com/myuser/my-web-app.git
+**Example:**
+```sh
+git-repo awesome-tool https://github.com/user/awesome-tool.git
+```
+This will make `awesome-tool` available as a command.
+
+### Installing from a Specific Branch
+
+Use the `--branch` flag to specify a branch to clone from:
+
+```sh
+git-repo awesome-tool https://github.com/user/awesome-tool.git --branch develop
 ```
 
-### Removal Mode
+### Listing Installed Tools
 
-Deletes the symbolic link in `TOOLS_BIN_DIR` and the entire project directory after user confirmation.
+To see all the tools currently managed by `git-repo`:
 
-```bash
-script_name --remove <repository_name>
+```sh
+git-repo --list
 ```
 
-or
+### Comparing with the Remote
 
-```bash
-script_name -r <repository_name>
+To see what differs between the installed copies and their remotes:
+
+```sh
+git-repo --status                # summary of every tool
+git-repo --status <local_name>   # every commit and changed file of one tool
 ```
 
-Example:
+It shows the commits to pull and to push, how many files have local changes, and whether the last recorded build is older than the code. It only fetches: the installed files and local branches are not changed.
 
-```bash
-git-repo --remove my-web-app
+### Updating a Tool
+
+To pull the latest changes for a specific tool:
+
+```sh
+git-repo --update <local_name>
 ```
 
-### Build Python Run Script Mode (Legacy)
+This will `git pull` the latest changes and run the build script again if the code changed since the last recorded build. Local modifications, including new files, are stashed before pulling and restored afterward, even if the pull fails.
 
-Performs all default setup steps. If `run.sh` is not found in the project, it will ensure a default Python execution script is generated directly in `TOOLS_BIN_DIR`. This flag mostly ensures the setup process completes; the behavior of generating a `run.sh` (if not found in the project) is now standard for all setup operations.
+-   `--branch <branch>`: switch to another branch before pulling.
+-   `--no-build`: do not run the build script (also accepted when installing).
 
-```bash
-script_name --build-python-run <repository_name> <github_url>
+The build script inherits your environment, so set any variables it needs when updating too.
+
+### Removing a Tool
+
+To completely remove a tool, including its cloned repository and the executable wrapper:
+
+```sh
+git-repo --remove <local_name>
 ```
 
-or
+You will be prompted for confirmation before deletion. Only the name of an installed tool is accepted, never a path.
 
-```bash
-script_name -bpr <repository_name> <github_url>
+### Reinstalling a Tool
+
+If a tool's installation is broken, you can force a fresh install using `--reinstall`. This will first remove the existing files and then clone and set it up again.
+
+```sh
+git-repo <local_name> <github_url> --reinstall
 ```
 
-Example:
+## How It Works
 
-```bash
-git-repo --build-python-run my-web-app https://github.com/myuser/my-web-app.git
-```
+`git-repo` manages tools in a specific directory structure. By default:
 
-### Force Create Run Script Mode
+-   **Base Directory (`TOOLS_BASE_DIR`):** Repositories are cloned into `~/.local/share/tools/`.
+-   **Bin Directory (`TOOLS_BIN_DIR`):** Executable wrappers are created in `~/.local/bin/`.
 
-Behaves like the Default Setup Mode, but always generates the default Python wrapper script directly in `TOOLS_BIN_DIR`, even if a `run.sh` already exists in the cloned project's directory. This overrides any existing project-specific `run.sh` behavior.
-
-```bash
-script_name --force-create-run <repository_name> <github_url>
-```
-
-or
-
-```bash
-script_name -fcr <repository_name> <github_url>
-```
-
-Example:
-
-```bash
-git-repo --force-create-run my-web-app https://github.com/myuser/my-web-app.git
-```
-
-### Update Mode
-
-Cleans up `__pycache__` directories, stashes local changes (staged and unstaged), performs a git pull to update the repository from its remote, and then pops the stashed changes back.
-
-```bash
-script_name --update <repository_name>
-```
-
-or
-
-```bash
-script_name -u <repository_name>
-```
-
-Example:
-
-```bash
-git-repo --update my-web-app
-```
-
-### Help Mode
-
-Displays a comprehensive help message with all usage instructions and options.
-
-```bash
-script_name --help
-```
-
-or
-
-```bash
-script_name -h
-```
-
-Example:
-
-```bash
-git-repo --help
-```
+When you install a tool, `git-repo`:
+1.  Clones the repository into `<base_dir>/<local_name>`.
+2.  Looks for an optional build script (`build.sh`) and executes it.
+3.  Looks for a run script (`run.sh`) and creates a wrapper script in your `<bin_dir>` that executes it.
 
 ## Configuration
 
-You can customize the base directories by setting environment variables before running the script:
+You can customize the base and bin directories by setting the following environment variables:
 
-*   `TOOLS_BASE_DIR`: The parent directory where all repositories will be cloned. Default: `/usr/local/tools` Example: `export TOOLS_BASE_DIR="/opt/my-repos"`
-*   `TOOLS_BIN_DIR`: The directory where symbolic links to the project's run scripts (or generated wrappers) will be placed. This directory should typically be in your system's PATH. Default: `/usr/local/bin` Example: `export TOOLS_BIN_DIR="/home/youruser/bin"`
+-   `TOOLS_BASE_DIR`: The absolute path to the directory where you want to store the cloned repositories.
+-   `TOOLS_BIN_DIR`: The absolute path to the directory where executable wrappers should be created. Ensure this directory is in your system's `PATH`.
+-   `GIT_REPO_LOCALE`: The language of the interface (`en-EN` or `pt-PT`). Defaults to the system language.
 
-## System Dependencies
+## Python Projects
 
-The script requires the following system tools to be installed and available in your PATH:
+`git-repo` does not create virtual environments or install `requirements.txt`: the project's `build.sh` does that, and its `run.sh` starts the program.
 
-*   `git`
-*   `python3` (with the venv module, e.g., `python3-venv` on Debian/Ubuntu)
-*   `find`
-*   `chmod`
-*   `ln`
-*   `rm`
-*   `pwd`
+## Tests
 
-The script will perform a check for these dependencies and exit with an error if any are missing.
-
-## Contributing
-
-Contributions are welcome! If you have suggestions for improvements or bug fixes, please open an issue or submit a pull request.
-
-## License
-
-This project is open-sourced under the MIT License. See the `LICENSE` file for more details.
+```sh
+tests/cli.sh
+```
