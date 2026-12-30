@@ -8,6 +8,15 @@ The `git-repo-py` script is designed to streamline the setup and management of P
 
 ## Version History
 
+### Version 2.0.0 - 2026-12-30
+
+The script now has the same commands and behavior as [git-repo-rs](https://github.com/tugapse/git-repo-rs) 1.19.0.
+
+* **Added:** `--status [NAME]` compares the installed projects with their remotes; `--no-build` skips the build script; `--version`; interface in English and Portuguese.
+* **Changed:** `--update` honours `--branch` and runs `build.sh` when the code changed since the last recorded build. The code is split into modules in `lib/`, so the script can no longer be installed as a single file.
+* **Removed:** virtual environments, `requirements.txt` and the generated `main.py` wrapper (now the job of the project's `build.sh` and `run.sh`), with the options `--python-version` and `--force-create-run`, and the short form `-re`.
+* **Fixed:** local changes no longer stay in the stash when the pull fails; `--remove` only accepts the name of an installed project.
+
 ### Version 1.9.0
 
 * **New Feature:** Added `--help` (and short alias `-h`) option.  This option displays a comprehensive usage message for the script.
