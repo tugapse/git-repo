@@ -32,7 +32,7 @@ command_status() {
 
 # _report NAME FULL(true|false)
 _report() {
-    local name="$1" full="$2" dir branch upstream incoming outgoing files edited fetched=true
+    local name="$1" full="$2" dir branch upstream incoming outgoing files edited local_tag remote_tag fetched=true
     dir="$(project_dir "$name")"
     git_read "$dir" fetch --quiet || fetched=false
     branch="$(git_read "$dir" rev-parse --abbrev-ref HEAD)"
@@ -54,6 +54,10 @@ _report() {
             # Without a fetch this is only what was known before.
             "$fetched" && echo "  $(_t commands.status.status.up_to_date)"
         fi
+        if local_tag="$(git_latest_tag "$dir" HEAD)" && remote_tag="$(git_latest_tag "$dir" '@{upstream}')" \
+            && [ "$local_tag" != "$remote_tag" ]; then
+            echo "  $(_t commands.status.label.version local "$local_tag" remote "$remote_tag")"
+        fi
         _print_commits commands.status.label.to_pull '<' "$incoming" "$full"
         _print_commits commands.status.label.to_push '>' "$outgoing" "$full"
         files="$(git_read "$dir" diff --no-color --stat 'HEAD...@{upstream}')"
@@ -61,6 +65,7 @@ _report() {
             echo "  $(_t commands.status.label.incoming_files)"
             printf '%s\n' "$files" | sed 's/^ */    /'
         fi
+        if "$full" && [ -n "$incoming" ]; then _print_changelog "$dir"; fi
     fi
 
     if ! edited="$(git_edited_files "$dir")"; then
@@ -69,6 +74,17 @@ _report() {
         echo "  $(_t commands.status.status.local_changes count "$edited")"
     fi
     if build_is_outdated "$name"; then echo "  $(_t commands.status.warn.build_outdated)"; fi
+}
+
+_print_changelog() {
+    local changelog
+    changelog="$(new_changelog "$1")"
+    if [ -z "$changelog" ]; then
+        echo "  $(_t commands.status.status.no_changelog_entries)"
+        return 0
+    fi
+    echo "  $(_t commands.status.label.changelog)"
+    printf '%s\n' "$changelog" | sed -e 's/^/    /' -e 's/ *$//'
 }
 
 # _print_commits LABEL_KEY MARKER COMMITS FULL(true|false)
