@@ -15,7 +15,7 @@ done
 ROOT_DIR="$(cd -P -- "$(dirname -- "$script")" && pwd)"
 unset script target
 
-for module in i18n output paths git scripts commands/list commands/remove commands/setup \
+for module in i18n output paths git changelog scripts commands/list commands/remove commands/setup \
     commands/status commands/update cli; do
     # shellcheck source=/dev/null
     . "$ROOT_DIR/lib/$module.sh" || exit 1

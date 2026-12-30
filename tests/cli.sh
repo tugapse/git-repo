@@ -121,6 +121,29 @@ check "status of one project lists every commit" shows "remote-1"
 check "status of one project lists the files" shows "7 files changed"
 check "status changes nothing" [ "$(git -C "$TOOL" rev-parse HEAD)" = "$head" ]
 
+fresh changelog
+printf '# Changelog\n\n## [1.0.0]\n- old entry\n' > "$REMOTE/CHANGELOG.md"
+commit one
+git -C "$REMOTE" tag v1.0.0
+run -u tool
+printf '# Changelog\n\n## [Unreleased]\n- soon\n\n## [v1.2.0] - 2026-12-30\n### Needs Node 20.1\n- newest\n\n## [1.1.0]\n```\n# 9.9 comment\n```\n\n## [1.0.0]\n- old entry\n\n## Links\nend\n' > "$REMOTE/CHANGELOG.md"
+commit two
+git -C "$REMOTE" tag v1.2.0
+run -s
+check "status shows the versions" shows "Version: v1.0.0 -> v1.2.0"
+check "status summary leaves the changelog out" refute shows "newest"
+run -s tool
+for text in "## [v1.2.0]" "### Needs Node 20.1" "newest" "## [1.1.0]" "# 9.9 comment"; do
+    check "status shows '$text' of the changelog" shows "$text"
+done
+for text in "soon" "old entry" "Links"; do
+    check "status leaves '$text' of the changelog out" refute shows "$text"
+done
+run -u tool
+commit unlisted
+run -s tool
+check "status reports a changelog without new versions" shows "No changelog entries"
+
 for args in "--unknown" "-u" "-l -s" "-u -b"; do
     # shellcheck disable=SC2086
     check "rejects '$args'" refute run $args

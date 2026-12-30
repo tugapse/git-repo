@@ -7,6 +7,9 @@ git_read() {
     GIT_TERMINAL_PROMPT=0 git -C "$dir" "$@" 2> /dev/null < /dev/null
 }
 
+# git_latest_tag DIR REVISION: the latest tag that the revision contains.
+git_latest_tag() { git_read "$1" describe --tags --abbrev=0 "$2"; }
+
 git_head() { git_read "$1" rev-parse HEAD; }
 
 # git_clone URL DIR [BRANCH]
